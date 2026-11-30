@@ -4455,7 +4455,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
               <button class="btn btn-primary ocr-small-btn" type="button" id="ocr-ai-save">保存设置</button>
               <button class="btn btn-ghost ocr-small-btn" type="button" id="ocr-ai-clear">清除 Key</button>
             </div>
-            <p class="ocr-ai-note">Key 只保存在本机浏览器；图片会发送到 DeepSeek；修改后点“保存设置”生效。未配置时使用本地 Tesseract。</p>
+            <p class="ocr-ai-note">DeepSeek V4.1 Flash 已关闭思考模式，直接输出识别文字。Key 只保存在本机浏览器；图片会发送到 DeepSeek；修改后点“保存设置”生效。未配置时使用本地 Tesseract。</p>
           </div>
         </details>
         <div class="ocr-preview-wrap" id="ocr-preview-wrap" hidden>
@@ -7055,6 +7055,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
         signal: controller.signal,
         body: JSON.stringify({
           model: ai.model,
+          thinking: { type: "disabled" },
           temperature: 0,
           max_tokens: 3000,
           messages: [
