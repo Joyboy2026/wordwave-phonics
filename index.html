@@ -4518,7 +4518,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
             </label>
           </div>
         </div>
-        <p class="ocr-voice-note" id="ocr-voice-note">慢速逐词会一个词一个词发音；自然整句优先设备语音，没有英文语音包时用在线整句语音（需联网）。</p>
+        <p class="ocr-voice-note" id="ocr-voice-note">慢速逐词会一个词一个词播放单词音频，词间停顿；自然整句使用在线整句语音（需联网），失败时才尝试设备语音。</p>
       </section>
 
       <section class="ocr-panel ocr-new-panel" id="ocr-new-panel" aria-labelledby="ocr-new-title">
@@ -7575,12 +7575,10 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const voices = ocrEnglishVoices();
     if (ocrState.style === "slow") {
       note.textContent = voices.length
-        ? "慢速逐词：设备英文语音会一个词一个词发音，词间停顿。"
-        : "慢速逐词：没有设备英文语音，使用本地单词录音或在线单词发音（需联网）；译文也由在线翻译生成。";
+        ? "慢速逐词：优先播放本地单词录音，没有时用在线单词发音；一个词一个词，词间停顿。"
+        : "慢速逐词：使用本地单词录音或在线单词发音（需联网）；译文也由在线翻译生成。";
     } else {
-      note.textContent = voices.length
-        ? "自然整句：设备英文语音会连续朗读整句。"
-        : "自然整句：没有设备英文语音，使用在线整句语音（需联网）；译文也由在线翻译生成。";
+      note.textContent = "自然整句：优先使用在线整句语音（需联网），失败时再尝试设备语音；译文也由在线翻译生成。";
     }
   }
 
@@ -7772,21 +7770,18 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   async function readOcrSentenceSlow(sentence, token) {
     const tokens = String(sentence.text || "").match(/[A-Za-z]+(?:['’][A-Za-z]+)*|[.!?;:,]/g) || [];
-    const voices = ocrEnglishVoices();
     let failures = 0;
     const gap = ms => new Promise(resolve => window.setTimeout(resolve, ms));
     for (const tokenText of tokens) {
       if (token !== ocrState.speakToken || !ocrState.speaking) return;
       if (/^[A-Za-z]/.test(tokenText)) {
         const word = ocrNormalizeWord(tokenText);
-        let ok = false;
-        if (voices.length) {
+        const source = ocrAudioMap.get(word) || ocrYoudaoUrl(word);
+        let ok = await playOcrAudio(source, Math.max(0.5, ocrState.rate));
+        if (!ok) {
           ok = await speakOcrTts(word, Math.max(0.5, ocrState.rate), {
             isActive: () => token === ocrState.speakToken
           });
-        } else {
-          const source = ocrAudioMap.get(word) || ocrYoudaoUrl(word);
-          ok = await playOcrAudio(source, Math.max(0.5, ocrState.rate));
         }
         if (token !== ocrState.speakToken || !ocrState.speaking) return;
         if (!ok) failures += 1;
@@ -7968,8 +7963,6 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const voices = ocrEnglishVoices();
     if (ocrState.style === "slow") {
       await readOcrSentenceSlow(sentence, token);
-    } else if (voices.length) {
-      await readOcrTextTts(text, token);
     } else {
       let remoteOk = false;
       try {
@@ -7988,10 +7981,14 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
       }
       if (token !== ocrState.speakToken) return;
       if (!remoteOk) {
-        const note = $("#ocr-voice-note");
-        if (note) note.textContent = "在线语音暂时不可用，已改用逐词发音（需联网）。";
-        toast("在线语音不可用，改用逐词发音");
-        await readOcrTextFallback(text, token);
+        if (voices.length) {
+          await readOcrTextTts(text, token);
+        } else {
+          const note = $("#ocr-voice-note");
+          if (note) note.textContent = "在线语音暂时不可用，已改用逐词发音（需联网）。";
+          toast("在线语音不可用，改用逐词发音");
+          await readOcrTextFallback(text, token);
+        }
       }
     }
     if (token !== ocrState.speakToken) return;
@@ -8124,8 +8121,8 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const hint = $("#ocr-word-hint");
     if (hint) {
       hint.textContent = lookup && lookup.source === "app"
-        ? "优先使用本地录音；没有录音时会用设备语音或在线发音。"
-        : "优先使用本地录音；没有录音时会用设备语音，再退到在线发音。";
+        ? "优先本地录音，再用在线单词发音，最后尝试设备语音。"
+        : "优先本地录音，再用在线单词发音，最后尝试设备语音。";
     }
   }
 
@@ -8215,6 +8212,12 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
         return;
       }
     }
+    const youdaoOk = await playOcrAudio(ocrYoudaoUrl(word), ocrState.rate);
+    if (token !== ocrState.wordToken) return;
+    if (youdaoOk) {
+      finish();
+      return;
+    }
     const voices = ocrEnglishVoices();
     if (voices.length) {
       const ok = await speakOcrTts(word, ocrState.rate);
@@ -8224,9 +8227,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
         return;
       }
     }
-    const ok = await playOcrAudio(ocrYoudaoUrl(word), ocrState.rate);
-    if (token !== ocrState.wordToken) return;
-    if (!ok) toast("发音暂时不可用，请检查网络或安装英文语音包");
+    toast("发音暂时不可用，请检查网络");
     finish();
   }
 
