@@ -4432,20 +4432,17 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
         </div>
         <details class="ocr-ai-config" id="ocr-ai-config">
           <summary>
-            <span class="ocr-ai-title">大模型识别 <small>更准</small></span>
+            <span class="ocr-ai-title">大模型识别 <small>DeepSeek V4.1 Flash</small></span>
             <span class="ocr-ai-state" id="ocr-ai-state">未配置</span>
           </summary>
           <div class="ocr-ai-body">
             <label class="ocr-ai-field">服务
               <select id="ocr-ai-provider">
-                <option value="siliconflow" data-model="Qwen/Qwen2.5-VL-7B-Instruct">SiliconFlow · Qwen-VL</option>
-                <option value="dashscope" data-model="qwen-vl-max-latest">阿里百炼 · Qwen-VL</option>
-                <option value="openrouter" data-model="google/gemini-2.0-flash-001">OpenRouter · Gemini</option>
-                <option value="custom" data-model="">自定义 OpenAI 兼容</option>
+                <option value="deepseek" data-model="deepseek-flash">DeepSeek · V4.1 Flash</option>
               </select>
             </label>
             <label class="ocr-ai-field">模型
-              <input id="ocr-ai-model" type="text" autocomplete="off" spellcheck="false" placeholder="模型名称">
+              <input id="ocr-ai-model" type="text" autocomplete="off" spellcheck="false" placeholder="模型名称" value="deepseek-flash">
             </label>
             <label class="ocr-ai-field">API Key
               <input id="ocr-ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key（只存本机）">
@@ -4458,7 +4455,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
               <button class="btn btn-primary ocr-small-btn" type="button" id="ocr-ai-save">保存设置</button>
               <button class="btn btn-ghost ocr-small-btn" type="button" id="ocr-ai-clear">清除 Key</button>
             </div>
-            <p class="ocr-ai-note">Key 只保存在本机浏览器；图片会发送到你选择的模型服务；修改后点“保存设置”生效。未配置时使用本地 Tesseract。</p>
+            <p class="ocr-ai-note">Key 只保存在本机浏览器；图片会发送到 DeepSeek；修改后点“保存设置”生效。未配置时使用本地 Tesseract。</p>
           </div>
         </details>
         <div class="ocr-preview-wrap" id="ocr-preview-wrap" hidden>
@@ -4809,16 +4806,13 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
   const OCR_TRANSLATE_URL = "https://api.mymemory.translated.net/get?q=";
   const OCR_AI_KEY_STORAGE = "wordwave.ocr.ai.v1";
   const OCR_AI_PROVIDERS = {
-    siliconflow: { label: "SiliconFlow \u00b7 Qwen-VL", base: "https://api.siliconflow.cn/v1", model: "Qwen/Qwen2.5-VL-7B-Instruct" },
-    dashscope: { label: "\u963f\u91cc\u767e\u70bc \u00b7 Qwen-VL", base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-vl-max-latest" },
-    openrouter: { label: "OpenRouter \u00b7 Gemini", base: "https://openrouter.ai/api/v1", model: "google/gemini-2.0-flash-001" },
-    custom: { label: "\u81ea\u5b9a\u4e49", base: "", model: "" }
+    deepseek: { label: "DeepSeek \u00b7 V4.1 Flash", base: "https://api.deepseek.com", model: "deepseek-flash" }
   };
   const ocrState = {
     text: "",
     rate: 0.7,
     style: "slow",
-    ai: { enabled: false, provider: "siliconflow", key: "", model: "Qwen/Qwen2.5-VL-7B-Instruct", base: "" },
+    ai: { enabled: false, provider: "deepseek", key: "", model: "deepseek-flash", base: "https://api.deepseek.com" },
     aiError: "",
     newWords: new Set(),
     readTokens: [],
@@ -6907,20 +6901,19 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
   function loadOcrAiSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(OCR_AI_KEY_STORAGE) || "{}");
-      const provider = OCR_AI_PROVIDERS[saved.provider] ? saved.provider : "siliconflow";
+      const known = Boolean(OCR_AI_PROVIDERS[saved.provider]);
+      const provider = known ? saved.provider : "deepseek";
       const defaults = OCR_AI_PROVIDERS[provider];
       ocrState.ai = {
-        enabled: Boolean(saved.enabled),
+        enabled: known && Boolean(saved.enabled),
         provider,
-        key: typeof saved.key === "string" ? saved.key.slice(0, 320) : "",
-        model: typeof saved.model === "string" && saved.model.trim()
-          ? saved.model.trim().slice(0, 160)
-          : defaults.model,
-        base: typeof saved.base === "string" ? saved.base.trim().slice(0, 320) : defaults.base
+        key: known && typeof saved.key === "string" ? saved.key.slice(0, 320) : "",
+        model: defaults.model,
+        base: defaults.base
       };
-      if (!ocrState.ai.key && provider !== "custom") ocrState.ai.enabled = false;
+      if (!ocrState.ai.key) ocrState.ai.enabled = false;
     } catch (error) {
-      ocrState.ai = { enabled: false, provider: "siliconflow", key: "", model: OCR_AI_PROVIDERS.siliconflow.model, base: OCR_AI_PROVIDERS.siliconflow.base };
+      ocrState.ai = { enabled: false, provider: "deepseek", key: "", model: OCR_AI_PROVIDERS.deepseek.model, base: OCR_AI_PROVIDERS.deepseek.base };
     }
     const provider = $("#ocr-ai-provider");
     const key = $("#ocr-ai-key");
@@ -6949,15 +6942,15 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const modelEl = $("#ocr-ai-model");
     const baseEl = $("#ocr-ai-base");
     const enabledEl = $("#ocr-ai-enabled");
-    const provider = OCR_AI_PROVIDERS[providerEl && providerEl.value] ? providerEl.value : "siliconflow";
+    const provider = OCR_AI_PROVIDERS[providerEl && providerEl.value] ? providerEl.value : "deepseek";
     const defaults = OCR_AI_PROVIDERS[provider];
     const key = keyEl ? keyEl.value.trim().slice(0, 320) : "";
     return {
-      enabled: Boolean(enabledEl && enabledEl.checked) && Boolean(key || provider === "custom"),
+      enabled: Boolean(enabledEl && enabledEl.checked) && Boolean(key),
       provider,
       key,
       model: (modelEl && modelEl.value.trim()) || defaults.model,
-      base: provider === "custom" ? ((baseEl && baseEl.value.trim()) || "") : defaults.base
+      base: defaults.base
     };
   }
 
@@ -6965,7 +6958,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const node = $("#ocr-ai-state");
     if (!node) return;
     const ai = ocrState.ai;
-    if (ai.enabled && (ai.key || ai.provider === "custom")) {
+    if (ai.enabled && ai.key) {
       node.textContent = `已启用 · ${ai.model || OCR_AI_PROVIDERS[ai.provider].label}`;
       node.classList.add("is-ready");
     } else if (ai.key) {
@@ -6995,10 +6988,6 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function saveOcrAiSettings() {
     const config = collectOcrAiSettings();
-    if (config.provider === "custom" && (!config.base || !config.model)) {
-      toast("自定义接口需要填写接口地址和模型名");
-      return;
-    }
     ocrState.ai = config;
     try {
       localStorage.setItem(OCR_AI_KEY_STORAGE, JSON.stringify(config));
@@ -7025,7 +7014,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function ocrAiEndpoint() {
     const ai = ocrState.ai;
-    const provider = OCR_AI_PROVIDERS[ai.provider] || OCR_AI_PROVIDERS.siliconflow;
+    const provider = OCR_AI_PROVIDERS[ai.provider] || OCR_AI_PROVIDERS.deepseek;
     const base = (ai.provider === "custom" ? ai.base : provider.base).replace(/\/+$/, "");
     if (!base) throw new Error("请填写自定义接口地址");
     return /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
@@ -8372,7 +8361,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
       const useAi = Boolean(ocrState.ai.enabled);
       let text = "";
       if (useAi) {
-        if (!ocrState.ai.key && ocrState.ai.provider !== "custom") {
+        if (!ocrState.ai.key) {
           setOcrStatus("大模型识别需要 API Key：展开“大模型识别”填入后保存", true);
           setOcrPhotoBadge("待配置", "is-busy");
           toast("请先配置大模型 API Key，或关闭“优先使用大模型识别”");
@@ -9413,7 +9402,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
   if (ocrAiProvider) {
     ocrAiProvider.addEventListener("change", () => {
       const provider = ocrAiProvider.value;
-      const defaults = OCR_AI_PROVIDERS[provider] || OCR_AI_PROVIDERS.siliconflow;
+      const defaults = OCR_AI_PROVIDERS[provider] || OCR_AI_PROVIDERS.deepseek;
       const model = $("#ocr-ai-model");
       const base = $("#ocr-ai-base");
       if (model) model.value = defaults.model;
