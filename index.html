@@ -3782,6 +3782,66 @@ body[data-view="ipa"].is-zoomed .zoom-fab { top: 38%; }
 .ocr-pick-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 5px; }
 .ocr-pick-actions .btn { min-height: 40px; padding: 0 14px; font-size: 13px; }
 .ocr-file-hint { color: var(--muted); font-family: var(--mono); font-size: 9px; margin-top: 2px; }
+.ocr-ai-config {
+  margin-top: 10px;
+  padding: 0 10px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  background: #fffdf7;
+}
+.ocr-ai-config summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+.ocr-ai-config summary::-webkit-details-marker { display: none; }
+.ocr-ai-title small {
+  margin-left: 4px;
+  color: var(--blue);
+  font-size: 9px;
+  font-weight: 700;
+}
+.ocr-ai-state {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  text-align: right;
+}
+.ocr-ai-state.is-ready { color: var(--blue); }
+.ocr-ai-body { display: grid; gap: 8px; padding: 0 0 11px; }
+.ocr-ai-field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+.ocr-ai-field input,
+.ocr-ai-field select {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+}
+.ocr-ai-field input[type="password"] { font-family: var(--mono); }
+.ocr-ai-enabled { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; }
+.ocr-ai-enabled input { width: 15px; height: 15px; accent-color: var(--blue); }
+.ocr-ai-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ocr-ai-note { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+.ocr-tool-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
 .ocr-preview-wrap { margin-top: 12px; }
 .ocr-preview {
   display: block;
@@ -4131,9 +4191,8 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
 
 </style>
-  <link rel="stylesheet" href="account.css?v=24">
 </head>
-<body class="ww-locked">
+<body>
 <a class="skip-link" href="#app">跳到主要内容</a>
 <audio id="player" preload="auto" playsinline></audio>
 <canvas id="burst-confetti" aria-hidden="true"></canvas>
@@ -4338,7 +4397,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
           <h1 class="lab-title ocr-title"><span class="hl">拍下来，</span><span class="tail">读出声。</span></h1>
           <p class="lab-lede">拍一张英文书页或练习纸，识别成一段可点的英文；点句子左侧听整句，整句高亮跟读，点任意单词看发音、音标和释义，喜欢的词可以收藏。</p>
           <div class="lab-stats">
-            <span class="lab-stat"><b>离线</b> 识别</span>
+            <span class="lab-stat"><b>本地 / AI</b> 识别</span>
             <span class="lab-stat"><b>倍速</b> 朗读</span>
             <span class="lab-stat"><b>点词</b> 查义</span>
           </div>
@@ -4350,7 +4409,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
             <li><b>02</b> 识别后点句朗读，整句高亮</li>
             <li><b>03</b> 点词听音、查义、收藏</li>
           </ol>
-          <p class="ocr-guide-note">照片只在浏览器本地识别，不会上传。</p>
+          <p class="ocr-guide-note">默认在浏览器本地识别；启用大模型识别时，图片会发送到你选择的模型服务。</p>
         </div>
       </div>
 
@@ -4367,10 +4426,41 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
             <button class="btn btn-primary" type="button" data-action="ocr-camera">拍照</button>
             <button class="btn btn-ghost" type="button" data-action="ocr-upload">从相册选</button>
           </div>
-          <span class="ocr-file-hint">支持 JPG / PNG / WebP · 图片只在本地处理</span>
+          <span class="ocr-file-hint">支持 JPG / PNG / WebP · 默认本地处理；大模型识别会上传图片</span>
           <input type="file" id="ocr-camera-input" accept="image/*" capture="environment" hidden>
           <input type="file" id="ocr-upload-input" accept="image/*" hidden>
         </div>
+        <details class="ocr-ai-config" id="ocr-ai-config">
+          <summary>
+            <span class="ocr-ai-title">大模型识别 <small>更准</small></span>
+            <span class="ocr-ai-state" id="ocr-ai-state">未配置</span>
+          </summary>
+          <div class="ocr-ai-body">
+            <label class="ocr-ai-field">服务
+              <select id="ocr-ai-provider">
+                <option value="siliconflow" data-model="Qwen/Qwen2.5-VL-7B-Instruct">SiliconFlow · Qwen-VL</option>
+                <option value="dashscope" data-model="qwen-vl-max-latest">阿里百炼 · Qwen-VL</option>
+                <option value="openrouter" data-model="google/gemini-2.0-flash-001">OpenRouter · Gemini</option>
+                <option value="custom" data-model="">自定义 OpenAI 兼容</option>
+              </select>
+            </label>
+            <label class="ocr-ai-field">模型
+              <input id="ocr-ai-model" type="text" autocomplete="off" spellcheck="false" placeholder="模型名称">
+            </label>
+            <label class="ocr-ai-field">API Key
+              <input id="ocr-ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key（只存本机）">
+            </label>
+            <label class="ocr-ai-field" id="ocr-ai-base-field" hidden>接口地址
+              <input id="ocr-ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://.../v1">
+            </label>
+            <label class="ocr-ai-enabled"><input type="checkbox" id="ocr-ai-enabled"> 优先使用大模型识别</label>
+            <div class="ocr-ai-actions">
+              <button class="btn btn-primary ocr-small-btn" type="button" id="ocr-ai-save">保存设置</button>
+              <button class="btn btn-ghost ocr-small-btn" type="button" id="ocr-ai-clear">清除 Key</button>
+            </div>
+            <p class="ocr-ai-note">Key 只保存在本机浏览器；图片会发送到你选择的模型服务；修改后点“保存设置”生效。未配置时使用本地 Tesseract。</p>
+          </div>
+        </details>
         <div class="ocr-preview-wrap" id="ocr-preview-wrap" hidden>
           <img class="ocr-preview" id="ocr-preview" alt="待识别的英文照片">
           <div class="ocr-preview-bar">
@@ -4412,18 +4502,26 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
           <span class="ocr-save-hint" id="ocr-save-hint">修改会自动保存</span>
         </div>
         <div class="ocr-sentence-tools">
-          <span class="ocr-sentence-hint">点每句左侧 ▶ 朗读整句，再点 ■ 停止</span>
-          <label class="ocr-rate-label">逐句速度
-            <select id="ocr-rate" aria-label="逐句朗读速度">
-              <option value="0.7">0.7×</option>
-              <option value="0.85">0.85×</option>
-              <option value="1" selected>1.0×</option>
-              <option value="1.15">1.15×</option>
-              <option value="1.3">1.3×</option>
-            </select>
-          </label>
+          <span class="ocr-sentence-hint">点每句左侧 ▶ 朗读整句；慢速逐词会在词间停顿</span>
+          <div class="ocr-tool-controls">
+            <label class="ocr-rate-label">方式
+              <select id="ocr-style" aria-label="整句朗读方式">
+                <option value="slow">慢速逐词</option>
+                <option value="natural">自然整句</option>
+              </select>
+            </label>
+            <label class="ocr-rate-label">速度
+              <select id="ocr-rate" aria-label="整句朗读速度">
+                <option value="0.7" selected>0.7×</option>
+                <option value="0.85">0.85×</option>
+                <option value="1">1.0×</option>
+                <option value="1.15">1.15×</option>
+                <option value="1.3">1.3×</option>
+              </select>
+            </label>
+          </div>
         </div>
-        <p class="ocr-voice-note" id="ocr-voice-note">逐句朗读优先使用设备语音；没有英文语音包时会用在线整句语音（需联网）。</p>
+        <p class="ocr-voice-note" id="ocr-voice-note">慢速逐词会一个词一个词发音；自然整句优先设备语音，没有英文语音包时用在线整句语音（需联网）。</p>
       </section>
 
       <section class="ocr-panel ocr-new-panel" id="ocr-new-panel" aria-labelledby="ocr-new-title">
@@ -4597,7 +4695,6 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 <script src="data.js"></script>
 <script src="lab.js"></script>
 <script src="ipa.js"></script>
-<script src="account.js?v=24"></script>
 <script>
 (() => {
   "use strict";
@@ -4614,7 +4711,6 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     blend: { color: "#0e7a5f", ink: "#0a604a", soft: "#eaf7c8" }
   };
   const PROGRESS_KEY = "wordwave.progress.v1";
-  const scopedStorageKey = key => (window.WWCloud && typeof window.WWCloud.key === "function" ? window.WWCloud.key(key) : key);
   const groups = DATA.groups.map((group, index) => ({
     ...group,
     channel: index + 1,
@@ -4711,9 +4807,19 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
   const OCR_YOUDAO = "https://dict.youdao.com/dictvoice?audio=";
   const OCR_BAIDU_TTS = "https://fanyi.baidu.com/gettts?lan=en&text=";
   const OCR_TRANSLATE_URL = "https://api.mymemory.translated.net/get?q=";
+  const OCR_AI_KEY_STORAGE = "wordwave.ocr.ai.v1";
+  const OCR_AI_PROVIDERS = {
+    siliconflow: { label: "SiliconFlow \u00b7 Qwen-VL", base: "https://api.siliconflow.cn/v1", model: "Qwen/Qwen2.5-VL-7B-Instruct" },
+    dashscope: { label: "\u963f\u91cc\u767e\u70bc \u00b7 Qwen-VL", base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-vl-max-latest" },
+    openrouter: { label: "OpenRouter \u00b7 Gemini", base: "https://openrouter.ai/api/v1", model: "google/gemini-2.0-flash-001" },
+    custom: { label: "\u81ea\u5b9a\u4e49", base: "", model: "" }
+  };
   const ocrState = {
     text: "",
-    rate: 1,
+    rate: 0.7,
+    style: "slow",
+    ai: { enabled: false, provider: "siliconflow", key: "", model: "Qwen/Qwen2.5-VL-7B-Instruct", base: "" },
+    aiError: "",
     newWords: new Set(),
     readTokens: [],
     activeToken: -1,
@@ -4805,7 +4911,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function loadProgress() {
     try {
-      const raw = localStorage.getItem(scopedStorageKey(PROGRESS_KEY));
+      const raw = localStorage.getItem(PROGRESS_KEY);
       if (!raw) return { completed: {} };
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || !parsed.completed || typeof parsed.completed !== "object") {
@@ -4819,8 +4925,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function saveProgress() {
     try {
-      localStorage.setItem(scopedStorageKey(PROGRESS_KEY), JSON.stringify(progress));
-      if (window.WWCloud && typeof window.WWCloud.touch === "function") window.WWCloud.touch(PROGRESS_KEY);
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
     } catch (error) {
       /* private mode can reject writes; the session still works */
     }
@@ -4828,7 +4933,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function loadIpaProgress() {
     try {
-      const raw = localStorage.getItem(scopedStorageKey(IPA_KEY));
+      const raw = localStorage.getItem(IPA_KEY);
       if (!raw) return new Set();
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return new Set();
@@ -4840,8 +4945,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function saveIpaProgress() {
     try {
-      localStorage.setItem(scopedStorageKey(IPA_KEY), JSON.stringify(Array.from(ipaProgress)));
-      if (window.WWCloud && typeof window.WWCloud.touch === "function") window.WWCloud.touch(IPA_KEY);
+      localStorage.setItem(IPA_KEY, JSON.stringify(Array.from(ipaProgress)));
     } catch (error) {
       /* private mode can reject writes; the session still works */
     }
@@ -5634,7 +5738,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
   function loadBrowseMemory() {
     const empty = { scroll: {}, groups: {} };
     try {
-      const raw = JSON.parse(localStorage.getItem(scopedStorageKey(BROWSE_KEY)) || "{}");
+      const raw = JSON.parse(localStorage.getItem(BROWSE_KEY) || "{}");
       if (!raw || typeof raw !== "object") return empty;
       const scroll = {};
       if (raw.scroll && typeof raw.scroll === "object") {
@@ -5660,8 +5764,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function persistBrowseMemory() {
     try {
-      localStorage.setItem(scopedStorageKey(BROWSE_KEY), JSON.stringify(browseMemory));
-      if (window.WWCloud && typeof window.WWCloud.touch === "function") window.WWCloud.touch(BROWSE_KEY);
+      localStorage.setItem(BROWSE_KEY, JSON.stringify(browseMemory));
     } catch (error) {
       /* private mode / quota: memory still works for this page */
     }
@@ -6349,7 +6452,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function loadLabProgress() {
     try {
-      const raw = localStorage.getItem(scopedStorageKey(LAB_KEY));
+      const raw = localStorage.getItem(LAB_KEY);
       if (!raw) return { learned: {} };
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || !parsed.learned || typeof parsed.learned !== "object") {
@@ -6367,8 +6470,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function saveLabProgress() {
     try {
-      localStorage.setItem(scopedStorageKey(LAB_KEY), JSON.stringify({ learned: labProgress.learned }));
-      if (window.WWCloud && typeof window.WWCloud.touch === "function") window.WWCloud.touch(LAB_KEY);
+      localStorage.setItem(LAB_KEY, JSON.stringify({ learned: labProgress.learned }));
     } catch (error) {}
   }
 
@@ -6758,10 +6860,17 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function loadOcrSettings() {
     try {
-      const raw = JSON.parse(localStorage.getItem(scopedStorageKey(OCR_KEY)) || "{}");
+      const raw = JSON.parse(localStorage.getItem(OCR_KEY) || "{}");
       if (raw && typeof raw === "object") {
         if (typeof raw.text === "string") ocrState.text = raw.text.slice(0, 20000);
-        if (OCR_RATES.includes(Number(raw.rate))) ocrState.rate = Number(raw.rate);
+        if (raw.style === "natural" || raw.style === "slow") {
+          ocrState.style = raw.style;
+          if (OCR_RATES.includes(Number(raw.rate))) ocrState.rate = Number(raw.rate);
+        } else {
+          // Migrate existing readers to the new slow, no-liaison default.
+          ocrState.style = "slow";
+          ocrState.rate = 0.7;
+        }
         if (Array.isArray(raw.newWords)) {
           ocrState.newWords = new Set(raw.newWords
             .map(value => ocrNormalizeWord(value))
@@ -6777,25 +6886,246 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const rate = $("#ocr-rate");
     if (area) area.value = ocrState.text;
     if (rate) rate.value = String(ocrState.rate);
+    const style = $("#ocr-style");
+    if (style) style.value = ocrState.style;
     ocrState.words = ocrParseWords(ocrState.text);
   }
 
   function saveOcrSettings() {
     try {
-      localStorage.setItem(scopedStorageKey(OCR_KEY), JSON.stringify({
+      localStorage.setItem(OCR_KEY, JSON.stringify({
         text: ocrState.text,
         rate: ocrState.rate,
+        style: ocrState.style,
         newWords: Array.from(ocrState.newWords),
         translation: ocrState.translationFor === ocrState.text ? ocrState.translation : "",
         translationFor: ocrState.translationFor === ocrState.text ? ocrState.translationFor : ""
       }));
-      if (window.WWCloud && typeof window.WWCloud.touch === "function") window.WWCloud.touch(OCR_KEY);
     } catch (error) {}
+  }
+
+  function loadOcrAiSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(OCR_AI_KEY_STORAGE) || "{}");
+      const provider = OCR_AI_PROVIDERS[saved.provider] ? saved.provider : "siliconflow";
+      const defaults = OCR_AI_PROVIDERS[provider];
+      ocrState.ai = {
+        enabled: Boolean(saved.enabled),
+        provider,
+        key: typeof saved.key === "string" ? saved.key.slice(0, 320) : "",
+        model: typeof saved.model === "string" && saved.model.trim()
+          ? saved.model.trim().slice(0, 160)
+          : defaults.model,
+        base: typeof saved.base === "string" ? saved.base.trim().slice(0, 320) : defaults.base
+      };
+      if (!ocrState.ai.key && provider !== "custom") ocrState.ai.enabled = false;
+    } catch (error) {
+      ocrState.ai = { enabled: false, provider: "siliconflow", key: "", model: OCR_AI_PROVIDERS.siliconflow.model, base: OCR_AI_PROVIDERS.siliconflow.base };
+    }
+    const provider = $("#ocr-ai-provider");
+    const key = $("#ocr-ai-key");
+    const model = $("#ocr-ai-model");
+    const base = $("#ocr-ai-base");
+    const enabled = $("#ocr-ai-enabled");
+    if (provider) provider.value = ocrState.ai.provider;
+    if (key) key.value = ocrState.ai.key;
+    if (model) model.value = ocrState.ai.model;
+    if (base) base.value = ocrState.ai.base;
+    if (enabled) enabled.checked = ocrState.ai.enabled;
+    syncOcrAiBaseField();
+    updateOcrAiState();
+  }
+
+  function syncOcrAiBaseField() {
+    const provider = $("#ocr-ai-provider");
+    const field = $("#ocr-ai-base-field");
+    if (!provider || !field) return;
+    field.hidden = provider.value !== "custom";
+  }
+
+  function collectOcrAiSettings() {
+    const providerEl = $("#ocr-ai-provider");
+    const keyEl = $("#ocr-ai-key");
+    const modelEl = $("#ocr-ai-model");
+    const baseEl = $("#ocr-ai-base");
+    const enabledEl = $("#ocr-ai-enabled");
+    const provider = OCR_AI_PROVIDERS[providerEl && providerEl.value] ? providerEl.value : "siliconflow";
+    const defaults = OCR_AI_PROVIDERS[provider];
+    const key = keyEl ? keyEl.value.trim().slice(0, 320) : "";
+    return {
+      enabled: Boolean(enabledEl && enabledEl.checked) && Boolean(key || provider === "custom"),
+      provider,
+      key,
+      model: (modelEl && modelEl.value.trim()) || defaults.model,
+      base: provider === "custom" ? ((baseEl && baseEl.value.trim()) || "") : defaults.base
+    };
+  }
+
+  function updateOcrAiState() {
+    const node = $("#ocr-ai-state");
+    if (!node) return;
+    const ai = ocrState.ai;
+    if (ai.enabled && (ai.key || ai.provider === "custom")) {
+      node.textContent = `已启用 · ${ai.model || OCR_AI_PROVIDERS[ai.provider].label}`;
+      node.classList.add("is-ready");
+    } else if (ai.key) {
+      node.textContent = "已保存 · 未启用";
+      node.classList.remove("is-ready");
+    } else {
+      node.textContent = "未配置 · 本地识别";
+      node.classList.remove("is-ready");
+    }
+  }
+
+  function updateOcrAiStateFromForm() {
+    const node = $("#ocr-ai-state");
+    if (!node) return;
+    const config = collectOcrAiSettings();
+    if (config.enabled) {
+      node.textContent = `待保存 · ${config.model || OCR_AI_PROVIDERS[config.provider].label}`;
+      node.classList.add("is-ready");
+    } else if (config.key) {
+      node.textContent = "Key 已填写 · 未启用";
+      node.classList.remove("is-ready");
+    } else {
+      node.textContent = "未配置 · 本地识别";
+      node.classList.remove("is-ready");
+    }
+  }
+
+  function saveOcrAiSettings() {
+    const config = collectOcrAiSettings();
+    if (config.provider === "custom" && (!config.base || !config.model)) {
+      toast("自定义接口需要填写接口地址和模型名");
+      return;
+    }
+    ocrState.ai = config;
+    try {
+      localStorage.setItem(OCR_AI_KEY_STORAGE, JSON.stringify(config));
+    } catch (error) {}
+    const enabled = $("#ocr-ai-enabled");
+    if (enabled) enabled.checked = config.enabled;
+    updateOcrAiState();
+    toast(config.enabled ? "大模型识别已启用" : "大模型识别未启用，仍用本地识别");
+  }
+
+  function clearOcrAiKey() {
+    ocrState.ai.key = "";
+    ocrState.ai.enabled = false;
+    const key = $("#ocr-ai-key");
+    const enabled = $("#ocr-ai-enabled");
+    if (key) key.value = "";
+    if (enabled) enabled.checked = false;
+    try {
+      localStorage.removeItem(OCR_AI_KEY_STORAGE);
+    } catch (error) {}
+    updateOcrAiState();
+    toast("已清除大模型 API Key");
+  }
+
+  function ocrAiEndpoint() {
+    const ai = ocrState.ai;
+    const provider = OCR_AI_PROVIDERS[ai.provider] || OCR_AI_PROVIDERS.siliconflow;
+    const base = (ai.provider === "custom" ? ai.base : provider.base).replace(/\/+$/, "");
+    if (!base) throw new Error("请填写自定义接口地址");
+    return /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
+  }
+
+  function blobToOcrDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("图片读取失败"));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function stripOcrAiText(value) {
+    let text = String(value || "").trim();
+    text = text.replace(/^```(?:text|txt|markdown)?\s*/i, "").replace(/\s*```$/, "").trim();
+    text = text.replace(/^(?:here(?:'s| is) (?:the )?(?:transcribed |ocr )?text\s*:?)\s*/i, "").trim();
+    return normalizeOcrText(text);
+  }
+
+  async function ocrAiRecognize(blob) {
+    const ai = ocrState.ai;
+    const dataUrl = await blobToOcrDataUrl(blob);
+    const endpoint = ocrAiEndpoint();
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 90000);
+    const headers = { "Content-Type": "application/json" };
+    if (ai.key) headers.Authorization = `Bearer ${ai.key}`;
+    if (ai.provider === "openrouter") {
+      headers["HTTP-Referer"] = "https://joyboy2026.github.io/wordwave-phonics/";
+      headers["X-Title"] = "WORDWAVE OCR";
+    }
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: ai.model,
+          temperature: 0,
+          max_tokens: 3000,
+          messages: [
+            {
+              role: "system",
+              content: "You are a precise OCR engine. Transcribe every English word visible in the image, preserving line breaks and punctuation. Do not translate, summarize, explain, or add notes. Return only the plain text."
+            },
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "Transcribe the English text in this image exactly as it appears. Return only the text." },
+                { type: "image_url", image_url: { url: dataUrl } }
+              ]
+            }
+          ]
+        })
+      });
+      if (!response.ok) {
+        let detail = "";
+        try { detail = (await response.json()).error?.message || ""; } catch (error) {}
+        throw new Error(`接口返回 ${response.status}${detail ? `：${detail.slice(0, 120)}` : ""}`);
+      }
+      const data = await response.json();
+      const message = data && data.choices && data.choices[0] && data.choices[0].message;
+      let content = message && message.content;
+      if (Array.isArray(content)) content = content.map(part => part.text || "").join("");
+      const text = stripOcrAiText(content);
+      if (!text) throw new Error("模型没有返回文字");
+      return text;
+    } catch (error) {
+      if (error && error.name === "AbortError") throw new Error("大模型识别超时，请重试");
+      throw error;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function applyOcrResult(text, viaAi = false) {
+    setOcrText(text);
+    addOcrHistory(text);
+    setOcrEditor(false);
+    setOcrStatus(viaAi ? `大模型识别完成 · ${ocrState.words.length} 个单词` : `识别完成 · ${ocrState.words.length} 个单词`);
+    setOcrPhotoBadge(viaAi ? "AI 已识别" : "已识别", "is-ready");
+    setOcrProgress(1);
+    ensureOcrDictionary().catch(() => {});
+    window.setTimeout(() => {
+      const bar = $("#ocr-progress");
+      if (bar) bar.hidden = true;
+    }, 600);
+    const panel = $("#ocr-text-panel");
+    if (panel && !ocrView.hidden) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const top = Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 88);
+      window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    }
   }
 
   function loadOcrHistory() {
     try {
-      const raw = JSON.parse(localStorage.getItem(scopedStorageKey(OCR_HISTORY_KEY)) || "[]");
+      const raw = JSON.parse(localStorage.getItem(OCR_HISTORY_KEY) || "[]");
       if (!Array.isArray(raw)) return;
       ocrState.history = raw
         .filter(item => item && typeof item.text === "string" && item.text.trim())
@@ -6814,8 +7144,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
 
   function persistOcrHistory() {
     try {
-      localStorage.setItem(scopedStorageKey(OCR_HISTORY_KEY), JSON.stringify(ocrState.history));
-      if (window.WWCloud && typeof window.WWCloud.touch === "function") window.WWCloud.touch(OCR_HISTORY_KEY);
+      localStorage.setItem(OCR_HISTORY_KEY, JSON.stringify(ocrState.history));
     } catch (error) {}
   }
 
@@ -7254,9 +7583,15 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const note = $("#ocr-voice-note");
     if (!note) return;
     const voices = ocrEnglishVoices();
-    note.textContent = voices.length
-      ? "设备英文语音已就绪；点句子左侧 ▶ 听整句，单词发音会优先使用它。"
-      : "没有检测到设备英文语音，点句子左侧 ▶ 使用在线整句语音（需联网）；译文也由在线翻译生成。";
+    if (ocrState.style === "slow") {
+      note.textContent = voices.length
+        ? "慢速逐词：设备英文语音会一个词一个词发音，词间停顿。"
+        : "慢速逐词：没有设备英文语音，使用本地单词录音或在线单词发音（需联网）；译文也由在线翻译生成。";
+    } else {
+      note.textContent = voices.length
+        ? "自然整句：设备英文语音会连续朗读整句。"
+        : "自然整句：没有设备英文语音，使用在线整句语音（需联网）；译文也由在线翻译生成。";
+    }
   }
 
   function stopOcrAudioOnly() {
@@ -7445,6 +7780,37 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     }
   }
 
+  async function readOcrSentenceSlow(sentence, token) {
+    const tokens = String(sentence.text || "").match(/[A-Za-z]+(?:['’][A-Za-z]+)*|[.!?;:,]/g) || [];
+    const voices = ocrEnglishVoices();
+    let failures = 0;
+    const gap = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+    for (const tokenText of tokens) {
+      if (token !== ocrState.speakToken || !ocrState.speaking) return;
+      if (/^[A-Za-z]/.test(tokenText)) {
+        const word = ocrNormalizeWord(tokenText);
+        let ok = false;
+        if (voices.length) {
+          ok = await speakOcrTts(word, Math.max(0.5, ocrState.rate), {
+            isActive: () => token === ocrState.speakToken
+          });
+        } else {
+          const source = ocrAudioMap.get(word) || ocrYoudaoUrl(word);
+          ok = await playOcrAudio(source, Math.max(0.5, ocrState.rate));
+        }
+        if (token !== ocrState.speakToken || !ocrState.speaking) return;
+        if (!ok) failures += 1;
+        await gap(190);
+      } else {
+        await gap(/[.!?]/.test(tokenText) ? 280 : 110);
+      }
+      if (failures > 3) {
+        toast("慢速发音暂时不可用，请检查网络或切换为自然整句");
+        return;
+      }
+    }
+  }
+
   async function readOcrTextFallback(text, token) {
     const tokens = String(text || "").match(/[A-Za-z]+(?:['’][A-Za-z]+)*|[.!?;:,]/g) || [];
     let failures = 0;
@@ -7610,7 +7976,9 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     const token = ++ocrState.speakToken;
     ocrState.speaking = true;
     const voices = ocrEnglishVoices();
-    if (voices.length) {
+    if (ocrState.style === "slow") {
+      await readOcrSentenceSlow(sentence, token);
+    } else if (voices.length) {
       await readOcrTextTts(text, token);
     } else {
       let remoteOk = false;
@@ -8001,39 +8369,37 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
     setOcrProgress(0.02);
     try {
       const prepared = await prepareOcrImage(ocrState.imageBlob);
-      const worker = await ensureOcrWorker();
-      if (!ocrView.hidden) setOcrStatus("正在识别文字…");
-      const result = await worker.recognize(prepared);
-      const text = normalizeOcrText(result && result.data && result.data.text);
+      const useAi = Boolean(ocrState.ai.enabled);
+      let text = "";
+      if (useAi) {
+        if (!ocrState.ai.key && ocrState.ai.provider !== "custom") {
+          setOcrStatus("大模型识别需要 API Key：展开“大模型识别”填入后保存", true);
+          setOcrPhotoBadge("待配置", "is-busy");
+          toast("请先配置大模型 API Key，或关闭“优先使用大模型识别”");
+          return;
+        }
+        if (!ocrView.hidden) setOcrStatus("大模型识别中…");
+        setOcrPhotoBadge("AI 识别中", "is-busy");
+        setOcrProgress(0.18);
+        text = await ocrAiRecognize(prepared);
+      } else {
+        const worker = await ensureOcrWorker();
+        if (!ocrView.hidden) setOcrStatus("正在识别文字…");
+        const result = await worker.recognize(prepared);
+        text = normalizeOcrText(result && result.data && result.data.text);
+      }
       if (!text) {
         setOcrStatus("没有识别到文字，换一张更清晰的照片试试", true);
         setOcrPhotoBadge("未识别", "is-busy");
         toast("没有识别到文字");
         return;
       }
-      setOcrText(text);
-      addOcrHistory(text);
-      setOcrEditor(false);
-      setOcrStatus(`识别完成 · ${ocrState.words.length} 个单词`);
-      setOcrPhotoBadge("已识别", "is-ready");
-      setOcrProgress(1);
-      // Warm the local dictionary in the background so offline lookups work
-      // after the first recognition; failures stay silent.
-      ensureOcrDictionary().catch(() => {});
-      window.setTimeout(() => {
-        const bar = $("#ocr-progress");
-        if (bar) bar.hidden = true;
-      }, 600);
-      const panel = $("#ocr-text-panel");
-      if (panel && !ocrView.hidden) {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const top = Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 88);
-        window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
-      }
+      applyOcrResult(text, useAi);
     } catch (error) {
-      setOcrStatus(`识别失败：${error && error.message ? error.message : "请重试"}`, true);
+      const prefix = ocrState.ai.enabled ? "大模型识别失败" : "识别失败";
+      setOcrStatus(`${prefix}：${error && error.message ? error.message : "请重试"}`, true);
       setOcrPhotoBadge("识别失败", "is-busy");
-      toast("识别失败，换一张图片或稍后再试");
+      toast(ocrState.ai.enabled ? "大模型识别失败，检查 Key、模型名或网络" : "识别失败，换一张图片或稍后再试");
       if (ocrState.worker) {
         try { await ocrState.worker.terminate(); } catch (e) {}
         ocrState.worker = null;
@@ -8897,11 +9263,9 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
       }
       progress.completed = {};
       saveProgress();
-      localStorage.removeItem(scopedStorageKey(LAB_KEY));
-      if (window.WWCloud && typeof window.WWCloud.remove === "function") window.WWCloud.remove(LAB_KEY);
+      localStorage.removeItem(LAB_KEY);
       labProgress = { learned: {} };
-      localStorage.removeItem(scopedStorageKey(IPA_KEY));
-      if (window.WWCloud && typeof window.WWCloud.remove === "function") window.WWCloud.remove(IPA_KEY);
+      localStorage.removeItem(IPA_KEY);
       ipaProgress.clear();
       ocrState.newWords.clear();
       saveOcrSettings();
@@ -9029,6 +9393,52 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
       }
     });
   }
+  const ocrStyleSelect = $("#ocr-style");
+  if (ocrStyleSelect) {
+    ocrStyleSelect.addEventListener("change", event => {
+      ocrState.style = event.target.value === "natural" ? "natural" : "slow";
+      saveOcrSettings();
+      updateOcrVoiceNote();
+      if (ocrState.speaking) {
+        const current = ocrState.readSentence;
+        stopOcrSpeech();
+        window.setTimeout(() => {
+          if (!ocrView.hidden && Number.isInteger(current)) startOcrRead(current);
+        }, 120);
+      }
+    });
+  }
+
+  const ocrAiProvider = $("#ocr-ai-provider");
+  if (ocrAiProvider) {
+    ocrAiProvider.addEventListener("change", () => {
+      const provider = ocrAiProvider.value;
+      const defaults = OCR_AI_PROVIDERS[provider] || OCR_AI_PROVIDERS.siliconflow;
+      const model = $("#ocr-ai-model");
+      const base = $("#ocr-ai-base");
+      if (model) model.value = defaults.model;
+      if (base) base.value = defaults.base;
+      syncOcrAiBaseField();
+    });
+  }
+  const ocrAiSave = $("#ocr-ai-save");
+  if (ocrAiSave) ocrAiSave.addEventListener("click", saveOcrAiSettings);
+  const ocrAiClear = $("#ocr-ai-clear");
+  if (ocrAiClear) ocrAiClear.addEventListener("click", clearOcrAiKey);
+  ["ocr-ai-provider", "ocr-ai-key", "ocr-ai-model", "ocr-ai-base", "ocr-ai-enabled"].forEach(id => {
+    const input = $(`#${id}`);
+    if (!input) return;
+    const refresh = () => {
+      if (id === "ocr-ai-key" && input.value.trim()) {
+        const enabled = $("#ocr-ai-enabled");
+        if (enabled) enabled.checked = true;
+      }
+      updateOcrAiStateFromForm();
+    };
+    input.addEventListener("change", refresh);
+    input.addEventListener("input", refresh);
+  });
+
   ["ocr-camera-input", "ocr-upload-input"].forEach(id => {
     const input = $(`#${id}`);
     if (!input) return;
@@ -9156,6 +9566,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
   updateLabChrome();
   updateIpaChrome();
   loadOcrSettings();
+  loadOcrAiSettings();
   loadOcrHistory();
   renderOcrHistory();
   updateOcrChrome();

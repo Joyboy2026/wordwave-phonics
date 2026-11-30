@@ -1,8 +1,7 @@
 {
   "app": "WORDWAVE 单词声波站",
-  "version": "2026-11-27-static-demo.2",
-  "mode": "github-pages-static",
-  "description": "五年级自然拼读 + WORD LAB + 48 音标 + 拍照 OCR；GitHub Pages 静态演示，账号/付费/后台代码完整保留，改用 Node 模式即可启用",
+  "version": "2026-11-26-pwa.10",
+  "description": "五年级自然拼读 + WORD LAB 学单词 + 48 音标（每个 5 个例词）+ 拍照 OCR 读英文（可选大模型识别、慢速逐词/自然整句、整句高亮、识别历史、点词收藏与译文），手机端纯静态站点",
   "entrypoint": "index.html",
   "server": {
     "cwd": ".",
@@ -12,47 +11,7 @@
     "requires": [
       "python3"
     ],
-    "build": "none",
-    "staticEntry": "http://127.0.0.1:8765/?static=1"
-  },
-  "fullMode": {
-    "description": "Node 完整模式：账号、会员付费、管理后台、学习时长统计、按成员隔离和云同步",
-    "command": "node server/index.js",
-    "npmScript": "npm start",
-    "defaultPort": 8788,
-    "requires": [
-      "node>=22.5"
-    ],
-    "envFile": ".env.example",
-    "dataDir": "data",
-    "database": "data/wordwave.db",
-    "healthcheck": "/api/health",
-    "adminPath": "/admin",
-    "seedCommand": "npm run create-admin -- --username admin --password '<至少8位密码>'",
-    "test": "npm test"
-  },
-  "accounts": {
-    "codeRetained": true,
-    "activeInStaticMode": false,
-    "activeInFullMode": true,
-    "pricing": {
-      "monthly": {
-        "priceCents": 500,
-        "periodDays": 30,
-        "label": "月卡 ¥5 / 30 天"
-      },
-      "lifetime": {
-        "priceCents": 3900,
-        "label": "买断 ¥39 / 永久"
-      }
-    },
-    "paymentModes": [
-      "manual",
-      "mock"
-    ],
-    "defaultPaymentMode": "manual",
-    "sessionCookie": "HttpOnly; SameSite=Lax",
-    "csrf": "x-csrf-token for non-GET except login/register"
+    "build": "none"
   },
   "counts": {
     "phonicsGroups": 42,
@@ -75,13 +34,6 @@
   },
   "checks": [
     "test -f index.html",
-    "test -f account.js",
-    "test -f account.css",
-    "test -f admin.html",
-    "test -f admin.js",
-    "test -f admin.css",
-    "test -f server/app.js",
-    "test -f test/server.test.js",
     "test -f data.js",
     "test -f ipa.js",
     "test -f lab.js",
@@ -90,16 +42,20 @@
     "find audio/words -type f | wc -l  # 840",
     "find audio/lab/sentences -type f | wc -l  # 80",
     "find audio/sentences -type f | wc -l  # 840",
-    "curl -fsS 'http://127.0.0.1:8765/?static=1' >/dev/null",
+    "curl -fsS http://127.0.0.1:8765/ >/dev/null",
     "curl -fsS http://127.0.0.1:8765/manifest.json >/dev/null",
     "curl -fsS http://127.0.0.1:8765/audio/words/unhappy.mp3 -o /dev/null",
     "curl -fsS http://127.0.0.1:8765/audio/lab/sentences/unhappy.mp3 -o /dev/null",
     "curl -fsS http://127.0.0.1:8765/audio/sentences/unhappy.mp3 -o /dev/null",
     "find audio/ipa -maxdepth 1 -type f | wc -l  # 48",
     "find audio/ipa/words -type f | wc -l  # 163",
+    "curl -fsS http://127.0.0.1:8765/audio/ipa/ae.mp3 -o /dev/null",
+    "curl -fsS http://127.0.0.1:8765/audio/ipa/words/fish.mp3 -o /dev/null",
     "test -f ocr-dict.json",
     "test -f ocr-forms.json",
     "test -f vendor/tesseract/tesseract.min.js",
+    "test -f vendor/tesseract/worker.min.js",
+    "test -f vendor/tesseract/tesseract-core-simd-lstm.wasm.js",
     "test -f vendor/tesseract/lang/eng.traineddata.gz",
     "find vendor/tesseract -type f | wc -l  # 6"
   ],
@@ -110,26 +66,15 @@
     "wordwave.ipa.v1",
     "wordwave.browse.v1",
     "wordwave.ocr.v1",
+    "wordwave.ocr.ai.v1",
     "wordwave.ocr.history.v1"
   ],
-  "storageNamespacing": {
-    "staticMode": "不使用用户前缀，进度只保存在当前浏览器",
-    "fullMode": "ww.u<userId>.<key>，由 account.js 在登录后切换",
-    "deviceLevelKeys": [
-      "wordwave.zoom.v1"
-    ]
-  },
   "doNotModify": [
     "data.js",
     "lab.js",
     "ipa.js",
     "audio/",
-    "account.js",
-    "account.css",
-    "admin.html",
-    "admin.js",
-    "admin.css",
-    "server/",
+    "index.html",
     "ocr-dict.json",
     "ocr-forms.json",
     "vendor/"
@@ -139,17 +84,14 @@
     "work/",
     "shots/",
     "reviews/",
-    "node_modules/",
-    "data/",
-    ".env",
-    "*.log"
+    "node_modules/"
   ],
   "notes": [
-    "当前 GitHub Pages 是静态演示：打开 ?static=1 或 github.io 域名时自动进入，不登录、不收费、不云同步",
-    "账号管理逻辑没有删除：account.js、server/、admin.*、test/ 都保留；npm start 即启用完整模式",
-    "静态模式的进度使用原始 localStorage 键，不会写入任何成员账号",
-    "不要在 GitHub Pages 上收真实付款；真实收款必须部署 Node 模式并使用 manual/mock 支付流程",
-    "Python 只用于静态预览，不能提供账号、支付、后台和学习统计",
+    "纯静态站点，无后端、无数据库、无 npm 构建",
+    "手机需与服务器同一 Wi-Fi，用局域网 IP 访问",
+    "不要占用或替换 DSH Web GUI 端口",
+    "qr-lan.png 是旧机器地址，换机后请重新生成",
+    "没有登录保护，不要直接暴露到公网",
     "PWA 安装需要 HTTPS；局域网 HTTP 只能浏览"
   ],
   "pwa": {
@@ -158,11 +100,6 @@
     "offlineShell": true,
     "runtimeAudioCache": true,
     "installRequiresHttps": true,
-    "icons": "icons/",
-    "bypassCache": [
-      "/api/",
-      "/admin",
-      "/admin.html"
-    ]
+    "icons": "icons/"
   }
 }
