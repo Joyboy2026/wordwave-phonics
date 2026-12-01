@@ -4719,6 +4719,12 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+  const AUDIO_VERSION = "emma-2026-12-01";
+  const audioUrl = src => {
+    if (!src || typeof src !== "string" || !src.startsWith("audio/")) return src;
+    return src + (src.includes("?") ? "&" : "?") + "v=" + AUDIO_VERSION;
+  };
+
   const player = $("#player");
   const celebration = $("#celebration");
   const howModal = $("#how-modal");
@@ -5124,6 +5130,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
       mode = null,
       volume = 1
     } = options;
+    src = audioUrl(src);
     stopAudio();
     const token = ++playToken;
     state.playing = true;
@@ -7623,6 +7630,7 @@ body[data-view="ocr"].is-zoomed-out .zoom-fab { top: 26%; }
         resolve(false);
         return;
       }
+      src = audioUrl(src);
       stopOcrAudioOnly();
       const audio = new Audio();
       ocrState.audio = audio;

@@ -1,7 +1,7 @@
 {
   "app": "WORDWAVE 单词声波站",
-  "version": "2026-11-30-pwa.13",
-  "description": "五年级自然拼读 + WORD LAB 学单词 + 48 音标（每个 5 个例词）+ 拍照 OCR 读英文（DeepSeek V4.1 Flash 大模型识别（关闭思考）、慢速逐词/自然整句、整句高亮、识别历史、点词收藏与译文），手机端纯静态站点",
+  "version": "2026-12-01-pwa.14",
+  "description": "五年级自然拼读 + WORD LAB 学单词 + 48 音标（每个 5 个例词）+ 拍照 OCR 读英文（DeepSeek V4.1 Flash 大模型识别（关闭思考）、慢速逐词/自然整句、整句高亮、识别历史、点词收藏与译文）；全站固定语音使用 Edge TTS en-US-EmmaMultilingualNeural；手机端纯静态站点",
   "entrypoint": "index.html",
   "server": {
     "cwd": ".",
@@ -27,7 +27,7 @@
     "ipaPhonemes": 48,
     "ipaAudioFiles": 48,
     "ipaWords": 240,
-    "ipaWordAudioFiles": 163,
+    "ipaWordAudioFiles": 189,
     "ocrDictEntries": 57841,
     "ocrFormEntries": 32412,
     "ocrEngineFiles": 6
@@ -48,7 +48,7 @@
     "curl -fsS http://127.0.0.1:8765/audio/lab/sentences/unhappy.mp3 -o /dev/null",
     "curl -fsS http://127.0.0.1:8765/audio/sentences/unhappy.mp3 -o /dev/null",
     "find audio/ipa -maxdepth 1 -type f | wc -l  # 48",
-    "find audio/ipa/words -type f | wc -l  # 163",
+    "find audio/ipa/words -type f | wc -l  # 189",
     "curl -fsS http://127.0.0.1:8765/audio/ipa/ae.mp3 -o /dev/null",
     "curl -fsS http://127.0.0.1:8765/audio/ipa/words/fish.mp3 -o /dev/null",
     "test -f ocr-dict.json",
